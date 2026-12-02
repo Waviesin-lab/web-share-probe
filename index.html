@@ -86,7 +86,7 @@
 
   var page = location.origin + location.pathname;
   var ua = navigator.userAgent;
-  var app = /Instagram/i.test(ua) ? '인스타그램 앱 안' : /KAKAOTALK/i.test(ua) ? '카카오톡 앱 안' : /NAVER\(/i.test(ua) ? '네이버 앱 안' : '일반 브라우저(또는 다른 앱)';
+  var app = /Instagram/i.test(ua) ? '인스타그램 앱 안' : /KAKAOTALK/i.test(ua) ? '카카오톡 앱 안' : /NAVER\(/i.test(ua) ? '네이버 앱 안' : /; wv\)/.test(ua) ? '다른 앱 안의 창(크롬 아님)' : /SamsungBrowser/i.test(ua) ? '삼성 인터넷' : /Chrome\//.test(ua) ? '크롬' : '다른 브라우저';
   var file = null;
   var hasShare = typeof navigator.share === 'function';
   var hasRS = typeof HTMLFormElement.prototype.requestSubmit === 'function';
@@ -99,6 +99,7 @@
   };
   $('ua').textContent = ua;
   env('확인 중');
+  $('m1').textContent = hasShare ? '지금 여기는 ' + app + '. 1A 부터 눌러 주세요.' : '지금 여기는 ' + app + '이라 공유가 안 됩니다. 5번을 눌러 크롬으로 연 뒤 다시 눌러 주세요.';
 
   // The file is fetched before the tap: navigator.share must run inside the tap itself.
   fetch('sample.jpg').then(function (r) { return r.blob(); }).then(function (b) {
@@ -107,12 +108,12 @@
   }).catch(function (e) { env('이미지 읽기 실패 ' + e.name); });
 
   // The outcome is shown next to the buttons too: a refused share gives no visible sign at all.
-  var say = function (text) { $('m1').textContent = text; add(text); };
+  var say = function (text) { text = '[' + app + '] ' + text; $('m1').textContent = text; add(text); };
   var tryShare = function (name, data) {
     if (!hasShare) return say(name + ': 이 브라우저에 공유 기능 없음');
     if (data.files && !data.files[0]) return say(name + ': 이미지를 아직 못 읽음');
     var ok = !navigator.canShare || navigator.canShare(data);
-    $('m1').textContent = name + ': 눌림 (공유 가능 판정 ' + (ok ? '예' : '아니요') + ')';
+    $('m1').textContent = '[' + app + '] ' + name + ': 눌림 (공유 가능 판정 ' + (ok ? '예' : '아니요') + ')';
     var done = false;
     setTimeout(function () { if (!done) say(name + ': 3초가 지나도 답 없음(공유창이 떠 있으면 정상)'); }, 3000);
     navigator.share(data)
