@@ -23,7 +23,7 @@
 </head>
 <body>
 <h1>공유 테스트 페이지</h1>
-<p>1번부터 4번까지 차례로 눌러 본 뒤, 이 맨 위 화면과 맨 아래 「결과」 화면을 캡처해 주세요.</p>
+<p>1번부터 5번까지 차례로 눌러 본 뒤, 이 맨 위 화면과 맨 아래 「결과」 화면을 캡처해 주세요.</p>
 
 <section>
   <h2>지금 이 브라우저</h2>
@@ -54,6 +54,12 @@
   <h2>4. 메일 링크</h2>
   <p>메일 앱이 열리면 본인 주소로 보내고, 받은 메일의 링크를 눌러 주세요.</p>
   <a class="btn" id="mail" href="mailto:">나에게 링크 메일 보내기</a>
+</section>
+
+<section>
+  <h2>5. 밖의 브라우저로 열기</h2>
+  <p>인스타그램이나 카카오톡 안에서 눌러 주세요. 크롬 같은 일반 브라우저로 넘어가면 거기서 1번 「이미지 공유하기」를 한 번 더 눌러 주세요.</p>
+  <a class="btn" id="out" href="#">밖의 브라우저로 열기</a>
 </section>
 
 <section aria-live="polite">
@@ -113,10 +119,18 @@
   $('mail').href = 'mailto:?subject=' + encodeURIComponent('공유 테스트 링크') + '&body=' + encodeURIComponent(page + '?from=mail');
   $('mail').onclick = function () { add('4 메일: 버튼 누름'); };
 
+  // Android in-app browsers hand an intent link to the default browser; KakaoTalk has its own scheme; iOS Safari has x-safari-https.
+  var ext = page + '?from=out';
+  $('out').href = /KAKAOTALK/i.test(ua) ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(ext)
+    : /Android/i.test(ua) ? 'intent://' + ext.replace('https://', '') + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(ext) + ';end'
+    : /iPhone|iPad/i.test(ua) ? 'x-safari-' + ext : ext;
+  $('out').onclick = function () { add('5 밖으로 열기: 버튼 누름'); };
+
   var q = new URLSearchParams(location.search);
   if (q.get('sent') === 'script') add('3A 폼(스크립트): 제출됨');
   else if (q.get('sent') === 'button') add('3B 폼(일반 버튼): 제출됨');
   else if (q.get('from') === 'mail') add('4 메일: 링크로 열림 — ' + app + ' · ' + (seen ? '처음 열었던 그 브라우저' : '다른 브라우저(처음)'));
+  else if (q.get('from') === 'out') add('5 밖으로 열기: 열림 — ' + app);
   else add('열림 — ' + app);
   if (location.search) history.replaceState(null, '', page);
 })();
