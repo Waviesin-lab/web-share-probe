@@ -34,7 +34,10 @@
 <section>
   <h2>1. 이미지 공유</h2>
   <img src="sample.jpg" width="1080" height="1920" alt="공유 테스트용 견본 이미지">
-  <button type="button" id="share">이미지 공유하기</button>
+  <button id="share">1A 그림만 공유하기</button>
+  <button id="share2">1B 그림 + 글 공유하기</button>
+  <button id="share3">1C 링크만 공유하기</button>
+  <p id="m1" role="status" style="margin-top:12px;font-weight:700">아직 안 누름</p>
 </section>
 
 <section>
@@ -58,7 +61,7 @@
 
 <section>
   <h2>5. 밖의 브라우저로 열기</h2>
-  <p>인스타그램이나 카카오톡 안에서 눌러 주세요. 크롬 같은 일반 브라우저로 넘어가면 거기서 1번 「이미지 공유하기」를 한 번 더 눌러 주세요.</p>
+  <p>인스타그램이나 카카오톡 안에서 눌러 주세요. 크롬 같은 일반 브라우저로 넘어가면 거기서 1A · 1B · 1C 를 차례로 눌러 주세요.</p>
   <a class="btn" id="out" href="#">밖의 브라우저로 열기</a>
 </section>
 
@@ -81,6 +84,7 @@
     $('log').replaceChildren.apply($('log'), rows.map(function (r) { var li = document.createElement('li'); li.textContent = r; return li; }));
   };
 
+  var page = location.origin + location.pathname;
   var ua = navigator.userAgent;
   var app = /Instagram/i.test(ua) ? '인스타그램 앱 안' : /KAKAOTALK/i.test(ua) ? '카카오톡 앱 안' : /NAVER\(/i.test(ua) ? '네이버 앱 안' : '일반 브라우저(또는 다른 앱)';
   var file = null;
@@ -102,20 +106,28 @@
     env(navigator.canShare && navigator.canShare({ files: [file] }) ? '가능' : '안 됨');
   }).catch(function (e) { env('이미지 읽기 실패 ' + e.name); });
 
-  $('share').onclick = function () {
-    if (!hasShare) return add('1 공유: 이 브라우저에 공유 기능 없음');
-    if (!file) return add('1 공유: 이미지를 아직 못 읽음');
-    navigator.share({ files: [file] })
-      .then(function () { add('1 공유: 공유창에서 보냄'); })
-      .catch(function (e) { add('1 공유: ' + (e.name === 'AbortError' ? '공유창을 닫음(AbortError)' : '실패 ' + e.name + ' ' + e.message)); });
+  // The outcome is shown next to the buttons too: a refused share gives no visible sign at all.
+  var say = function (text) { $('m1').textContent = text; add(text); };
+  var tryShare = function (name, data) {
+    if (!hasShare) return say(name + ': 이 브라우저에 공유 기능 없음');
+    if (data.files && !data.files[0]) return say(name + ': 이미지를 아직 못 읽음');
+    var ok = !navigator.canShare || navigator.canShare(data);
+    $('m1').textContent = name + ': 눌림 (공유 가능 판정 ' + (ok ? '예' : '아니요') + ')';
+    var done = false;
+    setTimeout(function () { if (!done) say(name + ': 3초가 지나도 답 없음(공유창이 떠 있으면 정상)'); }, 3000);
+    navigator.share(data)
+      .then(function () { done = true; say(name + ': 공유창에서 보냄'); })
+      .catch(function (e) { done = true; say(name + ': ' + (e.name === 'AbortError' ? '공유창을 닫음(AbortError)' : '실패 ' + e.name + ' ' + e.message)); });
   };
+  $('share').onclick = function () { tryShare('1A 그림만', { files: [file] }); };
+  $('share2').onclick = function () { tryShare('1B 그림 + 글', { files: [file], title: '공유 테스트', text: '공유 테스트 ' + page }); };
+  $('share3').onclick = function () { tryShare('1C 링크만', { title: '공유 테스트', url: page }); };
   $('save').onclick = function () { add('2 저장: 버튼 누름(저장됐는지는 눈으로 확인)'); };
   $('rs').onclick = function () {
     if (!hasRS) return add('3A 폼: requestSubmit 없음');
     try { $('f1').requestSubmit(); } catch (e) { add('3A 폼: 실패 ' + e.name); }
   };
 
-  var page = location.origin + location.pathname;
   $('mail').href = 'mailto:?subject=' + encodeURIComponent('공유 테스트 링크') + '&body=' + encodeURIComponent(page + '?from=mail');
   $('mail').onclick = function () { add('4 메일: 버튼 누름'); };
 
