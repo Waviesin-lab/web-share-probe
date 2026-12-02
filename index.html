@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>공유 테스트 페이지</title>
+<style>
+  :root { color-scheme: light; --ink: #1d2430; --sub: #566072; --line: #d5dae2; --accent: #1f4f8f; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 480px; padding: 20px 16px 48px; background: #f6f7f9; color: var(--ink);
+         font: 17px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 16px; }
+  img { display: block; width: 60%; margin: 0 auto 12px; border-radius: 8px; }
+  button, a.btn { display: block; width: 100%; min-height: 52px; margin-top: 10px; padding: 12px; border: 0; border-radius: 10px;
+                  background: var(--accent); color: #fff; font: inherit; font-weight: 700; text-align: center; text-decoration: none; }
+  ul { margin: 0; padding-left: 20px; }
+  small, .ua { color: var(--sub); font-size: 14px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>공유 테스트 페이지</h1>
+<p>1번부터 4번까지 차례로 눌러 본 뒤, 이 맨 위 화면과 맨 아래 「결과」 화면을 캡처해 주세요.</p>
+
+<section>
+  <h2>지금 이 브라우저</h2>
+  <ul id="env"></ul>
+  <p class="ua" id="ua"></p>
+</section>
+
+<section>
+  <h2>1. 이미지 공유</h2>
+  <img src="sample.jpg" width="1080" height="1920" alt="공유 테스트용 견본 이미지">
+  <button type="button" id="share">이미지 공유하기</button>
+</section>
+
+<section>
+  <h2>2. 이미지 저장</h2>
+  <p>버튼을 누른 뒤 사진첩이나 파일에 저장됐는지 봐 주세요. 안 되면 위 이미지를 길게 눌러 저장해 보세요.</p>
+  <a class="btn" id="save" href="sample.jpg" download="share-test.jpg">이미지 저장하기</a>
+</section>
+
+<section>
+  <h2>3. 폼 제출</h2>
+  <p>누르면 이 페이지가 다시 열리고 「결과」에 한 줄이 늘어야 정상입니다.</p>
+  <form id="f1" method="get"><input type="hidden" name="sent" value="script"><button type="button" id="rs">보내기 A (스크립트)</button></form>
+  <form method="get"><input type="hidden" name="sent" value="button"><button>보내기 B (일반 버튼)</button></form>
+</section>
+
+<section>
+  <h2>4. 메일 링크</h2>
+  <p>메일 앱이 열리면 본인 주소로 보내고, 받은 메일의 링크를 눌러 주세요.</p>
+  <a class="btn" id="mail" href="mailto:">나에게 링크 메일 보내기</a>
+</section>
+
+<section aria-live="polite">
+  <h2>결과</h2>
+  <ul id="log"></ul>
+</section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'share-probe';
+  var read = function () { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  var add = function (text) {
+    var rows = read().concat(new Date().toLocaleTimeString('ko-KR') + ' · ' + text);
+    try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch (e) { rows = [text + ' (저장소 막힘)']; }
+    draw(rows);
+  };
+  var draw = function (rows) {
+    $('log').replaceChildren.apply($('log'), rows.map(function (r) { var li = document.createElement('li'); li.textContent = r; return li; }));
+  };
+
+  var ua = navigator.userAgent;
+  var app = /Instagram/i.test(ua) ? '인스타그램 앱 안' : /KAKAOTALK/i.test(ua) ? '카카오톡 앱 안' : /NAVER\(/i.test(ua) ? '네이버 앱 안' : '일반 브라우저(또는 다른 앱)';
+  var file = null;
+  var hasShare = typeof navigator.share === 'function';
+  var hasRS = typeof HTMLFormElement.prototype.requestSubmit === 'function';
+  var seen = read().length > 0;
+  var env = function (fileShare) {
+    $('env').innerHTML = '';
+    [['열린 곳', app], ['공유 기능', hasShare ? '있음' : '없음'], ['이미지 파일 공유', fileShare],
+     ['스크립트 폼 제출', hasRS ? '있음' : '없음'], ['이 브라우저로 전에 열었나', seen ? '예' : '아니요, 처음']]
+      .forEach(function (r) { var li = document.createElement('li'); li.textContent = r[0] + ': ' + r[1]; $('env').appendChild(li); });
+  };
+  $('ua').textContent = ua;
+  env('확인 중');
+
+  // The file is fetched before the tap: navigator.share must run inside the tap itself.
+  fetch('sample.jpg').then(function (r) { return r.blob(); }).then(function (b) {
+    file = new File([b], 'share-test.jpg', { type: 'image/jpeg' });
+    env(navigator.canShare && navigator.canShare({ files: [file] }) ? '가능' : '안 됨');
+  }).catch(function (e) { env('이미지 읽기 실패 ' + e.name); });
+
+  $('share').onclick = function () {
+    if (!hasShare) return add('1 공유: 이 브라우저에 공유 기능 없음');
+    if (!file) return add('1 공유: 이미지를 아직 못 읽음');
+    navigator.share({ files: [file] })
+      .then(function () { add('1 공유: 공유창에서 보냄'); })
+      .catch(function (e) { add('1 공유: ' + (e.name === 'AbortError' ? '공유창을 닫음(AbortError)' : '실패 ' + e.name + ' ' + e.message)); });
+  };
+  $('save').onclick = function () { add('2 저장: 버튼 누름(저장됐는지는 눈으로 확인)'); };
+  $('rs').onclick = function () {
+    if (!hasRS) return add('3A 폼: requestSubmit 없음');
+    try { $('f1').requestSubmit(); } catch (e) { add('3A 폼: 실패 ' + e.name); }
+  };
+
+  var page = location.origin + location.pathname;
+  $('mail').href = 'mailto:?subject=' + encodeURIComponent('공유 테스트 링크') + '&body=' + encodeURIComponent(page + '?from=mail');
+  $('mail').onclick = function () { add('4 메일: 버튼 누름'); };
+
+  var q = new URLSearchParams(location.search);
+  if (q.get('sent') === 'script') add('3A 폼(스크립트): 제출됨');
+  else if (q.get('sent') === 'button') add('3B 폼(일반 버튼): 제출됨');
+  else if (q.get('from') === 'mail') add('4 메일: 링크로 열림 — ' + app + ' · ' + (seen ? '처음 열었던 그 브라우저' : '다른 브라우저(처음)'));
+  else add('열림 — ' + app);
+  if (location.search) history.replaceState(null, '', page);
+})();
+</script>
+</body>
+</html>
